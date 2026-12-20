@@ -1,0 +1,128 @@
+import 'package:flutter/material.dart';
+
+import 'glass_tab_bar.dart';
+
+/// What a [GlassNavScaffold] asks the frame to show in the Duo column.
+@immutable
+class DuoRailSpec {
+  const DuoRailSpec({
+    required this.owner,
+    required this.items,
+    required this.currentIndex,
+    required this.onSelected,
+    required this.selectedColor,
+    this.foreground,
+    this.tint,
+  });
+
+  final Object owner;
+  final List<GlassNavItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onSelected;
+  final Color selectedColor;
+  final Color? foreground;
+  final Color? tint;
+}
+
+/// Put it once in `MaterialApp.builder`, around everything the app draws
+/// (navigator, banners, floating buttons):
+///
+/// ```dart
+/// builder: (context, child) => GlassDuoFrame(child: child!),
+/// ```
+///
+/// On the iPhone Duo the system keeps a status column on the right edge.
+/// The frame makes EVERY screen (and every overlay of the app) end where the
+/// column starts, and shows there, under the clock, the glass rail of the
+/// [GlassNavScaffold] that is on screen. Anywhere else it does nothing.
+class GlassDuoFrame extends StatefulWidget {
+  const GlassDuoFrame({required this.child, super.key});
+
+  final Widget child;
+
+  /// Width of the iPhone Duo side column, 0 on any other device. iPhones in
+  /// landscape pad both sides (camera on either), so only a right-only
+  /// inset means the Duo status column.
+  static double sideColumn(EdgeInsets p) => p.right >= 40 && p.left < 20 ? p.right : 0;
+
+  /// The frame above [context] when it is drawing a Duo column, else null.
+  static GlassDuoFrameState? activeOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<_DuoScope>();
+    return scope != null && scope.column > 0 ? scope.state : null;
+  }
+
+  @override
+  State<GlassDuoFrame> createState() => GlassDuoFrameState();
+}
+
+class GlassDuoFrameState extends State<GlassDuoFrame> {
+  final ValueNotifier<DuoRailSpec?> _rail = ValueNotifier(null);
+
+  /// Shows [spec] in the column (last caller wins).
+  void show(DuoRailSpec spec) => _rail.value = spec;
+
+  /// Takes the rail out, if [owner] is the one showing it.
+  void hide(Object owner) {
+    if (_rail.value?.owner == owner) _rail.value = null;
+  }
+
+  @override
+  void dispose() {
+    _rail.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    final column = GlassDuoFrame.sideColumn(padding);
+    final scoped = _DuoScope(state: this, column: column, child: widget.child);
+    if (column == 0) return scoped;
+    return Stack(
+      textDirection: TextDirection.ltr,
+      children: [
+        Positioned.fill(
+          right: column,
+          child: MediaQuery.removePadding(context: context, removeRight: true, child: scoped),
+        ),
+        Positioned(
+          right: 0,
+          width: column,
+          // Same breathing room as the system apps: a bit into the home indicator zone.
+          bottom: padding.bottom > 16 ? padding.bottom - 8 : 8,
+          child: ValueListenableBuilder<DuoRailSpec?>(
+            valueListenable: _rail,
+            builder: (context, spec, _) => spec == null
+                ? const SizedBox.shrink()
+                // The frame sits above the Navigator: give the bar a Material
+                // ancestor for its text and ink.
+                : Material(
+                    type: MaterialType.transparency,
+                    child: Center(
+                      child: GlassTabBar(
+                        items: spec.items,
+                        currentIndex: spec.currentIndex,
+                        onSelected: spec.onSelected,
+                        selectedColor: spec.selectedColor,
+                        foreground: spec.foreground,
+                        tint: spec.tint,
+                        axis: Axis.vertical,
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DuoScope extends InheritedWidget {
+  const _DuoScope({required this.state, required this.column, required super.child});
+
+  final GlassDuoFrameState state;
+  final double column;
+
+  @override
+  bool updateShouldNotify(_DuoScope old) => old.column != column || old.state != state;
+}
