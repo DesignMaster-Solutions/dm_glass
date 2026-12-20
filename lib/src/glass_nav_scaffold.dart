@@ -24,6 +24,7 @@ class GlassNavScaffold extends StatefulWidget {
     this.backgroundColor,
     this.floatingActionButton,
     this.maxBarWidth = 560,
+    this.barBuilder,
     super.key,
   });
 
@@ -37,6 +38,10 @@ class GlassNavScaffold extends StatefulWidget {
   final Color? backgroundColor;
   final Widget? floatingActionButton;
   final double maxBarWidth;
+
+  /// Wraps the bar wherever it is drawn (bottom capsule or Duo rail), e.g. to
+  /// dim it and drop its semantics while a sheet is open.
+  final Widget Function(BuildContext context, Widget bar)? barBuilder;
 
   /// See [GlassDuoFrame.sideColumn].
   static double sideColumn(EdgeInsets p) => GlassDuoFrame.sideColumn(p);
@@ -54,15 +59,18 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
     super.dispose();
   }
 
-  GlassTabBar _bar(Axis axis) => GlassTabBar(
-        items: widget.items,
-        currentIndex: widget.currentIndex,
-        onSelected: widget.onSelected,
-        selectedColor: widget.selectedColor,
-        foreground: widget.foreground,
-        tint: widget.tint,
-        axis: axis,
-      );
+  Widget _bar(Axis axis) {
+    final bar = GlassTabBar(
+      items: widget.items,
+      currentIndex: widget.currentIndex,
+      onSelected: widget.onSelected,
+      selectedColor: widget.selectedColor,
+      foreground: widget.foreground,
+      tint: widget.tint,
+      axis: axis,
+    );
+    return widget.barBuilder?.call(context, bar) ?? bar;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +89,7 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
         selectedColor: widget.selectedColor,
         foreground: widget.foreground,
         tint: widget.tint,
+        barBuilder: widget.barBuilder,
       );
       // The frame rebuilds above us: tell it after this frame, not mid-build.
       WidgetsBinding.instance.addPostFrameCallback((_) {

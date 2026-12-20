@@ -75,6 +75,28 @@ void main() {
     expect(find.byType(GlassTabBar), findsNothing);
   });
 
+  testWidgets('barBuilder envolve a barra na cápsula e no trilho da moldura', (t) async {
+    Widget app(EdgeInsets p) => MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: p),
+            child: GlassDuoFrame(child: child!),
+          ),
+          home: GlassNavScaffold(
+            body: const SizedBox.expand(),
+            items: _items,
+            currentIndex: 0,
+            onSelected: (_) {},
+            selectedColor: Colors.green,
+            barBuilder: (context, bar) => KeyedSubtree(key: const Key('embrulho'), child: bar),
+          ),
+        );
+    await t.pumpWidget(app(const EdgeInsets.only(bottom: 34)));
+    expect(find.descendant(of: find.byKey(const Key('embrulho')), matching: find.byType(GlassTabBar)), findsOneWidget);
+    await t.pumpWidget(app(const EdgeInsets.only(right: 85, bottom: 34)));
+    await t.pump();
+    expect(find.descendant(of: find.byKey(const Key('embrulho')), matching: find.byType(GlassTabBar)), findsOneWidget);
+  });
+
   testWidgets('fora do Duo a moldura não muda nada: cápsula embaixo', (t) async {
     await t.pumpWidget(_app(const EdgeInsets.only(top: 59, bottom: 34)));
     await t.pump();

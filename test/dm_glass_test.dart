@@ -40,7 +40,7 @@ Offset _bubble(WidgetTester t) => t.getCenter(
 
 void main() {
   setUp(() {
-    final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first as TestFlutterView;
+    final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
     view.physicalSize = const Size(466, 678);
     view.devicePixelRatio = 1;
   });

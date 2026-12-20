@@ -13,6 +13,7 @@ class DuoRailSpec {
     required this.selectedColor,
     this.foreground,
     this.tint,
+    this.barBuilder,
   });
 
   final Object owner;
@@ -22,6 +23,7 @@ class DuoRailSpec {
   final Color selectedColor;
   final Color? foreground;
   final Color? tint;
+  final Widget Function(BuildContext context, Widget bar)? barBuilder;
 }
 
 /// Put it once in `MaterialApp.builder`, around everything the app draws
@@ -105,14 +107,19 @@ class GlassDuoFrameState extends State<GlassDuoFrame> {
                 : Material(
                     type: MaterialType.transparency,
                     child: Center(
-                      child: GlassTabBar(
-                        items: spec.items,
-                        currentIndex: spec.currentIndex,
-                        onSelected: spec.onSelected,
-                        selectedColor: spec.selectedColor,
-                        foreground: spec.foreground,
-                        tint: spec.tint,
-                        axis: Axis.vertical,
+                      child: Builder(
+                        builder: (context) {
+                          final bar = GlassTabBar(
+                            items: spec.items,
+                            currentIndex: spec.currentIndex,
+                            onSelected: spec.onSelected,
+                            selectedColor: spec.selectedColor,
+                            foreground: spec.foreground,
+                            tint: spec.tint,
+                            axis: Axis.vertical,
+                          );
+                          return spec.barBuilder?.call(context, bar) ?? bar;
+                        },
                       ),
                     ),
                   ),
