@@ -97,6 +97,27 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('embrulho')), matching: find.byType(GlassTabBar)), findsOneWidget);
   });
 
+  testWidgets('Duo: a coluna mostra o fundo do app, nunca preto', (t) async {
+    const fundo = Color(0xFFFBF9F6);
+    Widget app({Color? background}) => MaterialApp(
+          theme: ThemeData(scaffoldBackgroundColor: fundo),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: const EdgeInsets.only(right: 85, bottom: 34)),
+            child: GlassDuoFrame(background: background, child: child!),
+          ),
+          home: const SizedBox.expand(),
+        );
+    Finder coluna(Color c) => find.byWidgetPredicate((w) => w is ColoredBox && w.color == c);
+
+    await t.pumpWidget(app());
+    expect(coluna(fundo), findsOneWidget, reason: 'sem nada atrás da moldura a coluna saía preta');
+    expect(t.getRect(coluna(fundo)), const Rect.fromLTRB(381, 0, 466, 678));
+
+    // App que pinta o próprio fundo (degradê) em volta da moldura pede transparente.
+    await t.pumpWidget(app(background: Colors.transparent));
+    expect(coluna(fundo), findsNothing);
+  });
+
   testWidgets('fora do Duo a moldura não muda nada: cápsula embaixo', (t) async {
     await t.pumpWidget(_app(const EdgeInsets.only(top: 59, bottom: 34)));
     await t.pump();
