@@ -132,7 +132,18 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
       // bottom padding from the Scaffold, so nothing stays hidden.
       extendBody: true,
       floatingActionButton: widget.floatingActionButton,
-      body: widget.body,
+      // The Scaffold lifts padding.bottom over the bar, but an inner Scaffold
+      // places its FAB by viewPadding: lift that too, or the FAB lands under the glass.
+      body: Builder(
+        builder: (context) {
+          final mq = MediaQuery.of(context);
+          final lift = mq.padding.bottom > mq.viewPadding.bottom ? mq.padding.bottom : mq.viewPadding.bottom;
+          return MediaQuery(
+            data: mq.copyWith(viewPadding: mq.viewPadding.copyWith(bottom: lift)),
+            child: widget.body,
+          );
+        },
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),

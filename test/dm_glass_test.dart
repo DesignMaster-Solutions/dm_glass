@@ -79,6 +79,27 @@ void main() {
     expect(t.getRect(find.byKey(const Key('body'))).right, 466 - 85, reason: 'conteúdo para antes da coluna');
   });
 
+  testWidgets('botão flutuante de um Scaffold dentro da aba fica acima do vidro', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(466, 678), padding: EdgeInsets.only(bottom: 34), viewPadding: EdgeInsets.only(bottom: 34)),
+          child: GlassNavScaffold(
+            body: Scaffold(
+              body: const SizedBox.expand(),
+              floatingActionButton: FloatingActionButton(key: const Key('fab'), onPressed: () {}),
+            ),
+            items: _items,
+            currentIndex: 0,
+            onSelected: (_) {},
+            selectedColor: Colors.green,
+          ),
+        ),
+      ),
+    );
+    expect(t.getRect(find.byKey(const Key('fab'))).bottom, lessThanOrEqualTo(t.getRect(find.byType(GlassTabBar)).top));
+  });
+
   test('coluna lateral só com recuo só à direita', () {
     expect(GlassNavScaffold.sideColumn(const EdgeInsets.only(right: 85)), 85);
     expect(GlassNavScaffold.sideColumn(const EdgeInsets.only(left: 59, right: 59)), 0, reason: 'iPhone deitado');
