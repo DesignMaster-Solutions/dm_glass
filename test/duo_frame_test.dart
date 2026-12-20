@@ -118,6 +118,37 @@ void main() {
     expect(coluna(fundo), findsNothing);
   });
 
+  testWidgets('Duo fullBleed: o app vai de fora a fora, o trilho flutua por cima e o conteúdo das abas para antes', (t) async {
+    late EdgeInsets visto;
+    await t.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(padding: const EdgeInsets.only(right: 85, bottom: 34)),
+        child: GlassDuoFrame(
+          fullBleed: true,
+          child: Builder(builder: (context) {
+            visto = MediaQuery.paddingOf(context);
+            return KeyedSubtree(key: const Key('app'), child: child!);
+          }),
+        ),
+      ),
+      home: GlassNavScaffold(
+        body: const SizedBox.expand(key: Key('tabs')),
+        items: _items,
+        currentIndex: 0,
+        onSelected: (_) {},
+        selectedColor: Colors.green,
+      ),
+    ));
+    await t.pump();
+    expect(t.getRect(find.byKey(const Key('app'))).right, 466, reason: 'largura toda, fundo passa por baixo da coluna');
+    expect(visto.right, 85, reason: 'a coluna chega às telas como recuo, igual à status bar');
+    expect(t.getRect(find.byType(Scaffold)).right, 466);
+    expect(t.getRect(find.byKey(const Key('tabs'))).right, 381, reason: 'conteúdo das abas fora do relógio');
+    expect(t.getCenter(find.byType(GlassTabBar)).dx, greaterThan(381));
+    expect(find.byWidgetPredicate((w) => w is ColoredBox && w.color == ThemeData().scaffoldBackgroundColor), findsNothing,
+        reason: 'sem faixa pintada à parte');
+  });
+
   testWidgets('fora do Duo a moldura não muda nada: cápsula embaixo', (t) async {
     await t.pumpWidget(_app(const EdgeInsets.only(top: 59, bottom: 34)));
     await t.pump();

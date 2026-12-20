@@ -21,7 +21,9 @@ class _DemoState extends State<Demo> {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(brightness: Brightness.dark, colorSchemeSeed: const Color(0xFF00BFA5)),
+        // Light theme shows the Duo column problem best: it must not be black.
+        theme: ThemeData(colorSchemeSeed: const Color(0xFF00BFA5), scaffoldBackgroundColor: const Color(0xFFF3F7F5)),
+        builder: (context, child) => GlassDuoFrame(fullBleed: true, child: child!),
         home: Builder(
           builder: (context) => GlassNavScaffold(
             items: tabs,

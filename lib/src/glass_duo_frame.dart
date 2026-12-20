@@ -38,9 +38,18 @@ class DuoRailSpec {
 /// column starts, and shows there, under the clock, the glass rail of the
 /// [GlassNavScaffold] that is on screen. Anywhere else it does nothing.
 class GlassDuoFrame extends StatefulWidget {
-  const GlassDuoFrame({required this.child, this.background, super.key});
+  const GlassDuoFrame({required this.child, this.background, this.fullBleed = false, super.key});
 
   final Widget child;
+
+  /// Edge to edge, like the status bar on top: the app keeps the full width
+  /// and `padding.right` = column, so backgrounds, images and scrolling run
+  /// under the column and the glass rail floats on top. Every screen must then
+  /// keep its texts and buttons out of the column (SafeArea, AppBar and the
+  /// Scaffold FAB already do; the [GlassNavScaffold] body is held left of it).
+  /// Off (default): everything ends where the column starts and the column
+  /// shows [background].
+  final bool fullBleed;
 
   /// What the Duo column shows behind the rail. Defaults to the theme's
   /// `scaffoldBackgroundColor`, so the app's surface runs to the edge (with
@@ -66,6 +75,9 @@ class GlassDuoFrame extends StatefulWidget {
 
 class GlassDuoFrameState extends State<GlassDuoFrame> {
   final ValueNotifier<DuoRailSpec?> _rail = ValueNotifier(null);
+
+  /// See [GlassDuoFrame.fullBleed].
+  bool get fullBleed => widget.fullBleed;
 
   /// Shows [spec] in the column (last caller wins).
   void show(DuoRailSpec spec) => _rail.value = spec;
@@ -93,48 +105,64 @@ class GlassDuoFrameState extends State<GlassDuoFrame> {
     final column = GlassDuoFrame.sideColumn(padding);
     final scoped = _DuoScope(state: this, column: column, child: widget.child);
     if (column == 0) return scoped;
+    final rail = Positioned(
+      right: 0,
+      width: column,
+      // Same breathing room as the system apps: a bit into the home indicator zone.
+      bottom: padding.bottom > 16 ? padding.bottom - 8 : 8,
+      child: ValueListenableBuilder<DuoRailSpec?>(
+        valueListenable: _rail,
+        builder: (context, spec, _) => spec == null
+            ? const SizedBox.shrink()
+            // The frame sits above the Navigator: give the bar a Material
+            // ancestor for its text and ink.
+            : Material(
+                type: MaterialType.transparency,
+                child: Center(
+                  child: Builder(
+                    builder: (context) {
+                      final bar = GlassTabBar(
+                        items: spec.items,
+                        currentIndex: spec.currentIndex,
+                        onSelected: spec.onSelected,
+                        selectedColor: spec.selectedColor,
+                        foreground: spec.foreground,
+                        tint: spec.tint,
+                        axis: Axis.vertical,
+                      );
+                      return spec.barBuilder?.call(context, bar) ?? bar;
+                    },
+                  ),
+                ),
+              ),
+      ),
+    );
+    if (widget.fullBleed) {
+      return Stack(
+        textDirection: TextDirection.ltr,
+        children: [
+          Positioned.fill(child: scoped),
+          rail,
+        ],
+      );
+    }
     final background = widget.background ?? Theme.of(context).scaffoldBackgroundColor;
     return Stack(
       textDirection: TextDirection.ltr,
       children: [
         if (background.a > 0)
-          Positioned(top: 0, bottom: 0, right: 0, width: column, child: ColoredBox(color: background)),
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: 0,
+            width: column,
+            child: ColoredBox(color: background),
+          ),
         Positioned.fill(
           right: column,
           child: MediaQuery.removePadding(context: context, removeRight: true, child: scoped),
         ),
-        Positioned(
-          right: 0,
-          width: column,
-          // Same breathing room as the system apps: a bit into the home indicator zone.
-          bottom: padding.bottom > 16 ? padding.bottom - 8 : 8,
-          child: ValueListenableBuilder<DuoRailSpec?>(
-            valueListenable: _rail,
-            builder: (context, spec, _) => spec == null
-                ? const SizedBox.shrink()
-                // The frame sits above the Navigator: give the bar a Material
-                // ancestor for its text and ink.
-                : Material(
-                    type: MaterialType.transparency,
-                    child: Center(
-                      child: Builder(
-                        builder: (context) {
-                          final bar = GlassTabBar(
-                            items: spec.items,
-                            currentIndex: spec.currentIndex,
-                            onSelected: spec.onSelected,
-                            selectedColor: spec.selectedColor,
-                            foreground: spec.foreground,
-                            tint: spec.tint,
-                            axis: Axis.vertical,
-                          );
-                          return spec.barBuilder?.call(context, bar) ?? bar;
-                        },
-                      ),
-                    ),
-                  ),
-          ),
-        ),
+        rail,
       ],
     );
   }

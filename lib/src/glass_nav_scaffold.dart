@@ -96,10 +96,18 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
         if (!mounted || _frame != frame) return;
         visible ? frame.show(spec) : frame.hide(this);
       });
+      // Edge to edge: the Scaffold background runs under the column, the tab
+      // content stays left of it (the rail floats there).
+      final column = frame.fullBleed ? GlassDuoFrame.sideColumn(MediaQuery.paddingOf(context)) : 0.0;
       return Scaffold(
         backgroundColor: widget.backgroundColor,
         floatingActionButton: widget.floatingActionButton,
-        body: widget.body,
+        body: column == 0
+            ? widget.body
+            : Padding(
+                padding: EdgeInsets.only(right: column),
+                child: MediaQuery.removePadding(context: context, removeRight: true, child: widget.body),
+              ),
       );
     }
 
