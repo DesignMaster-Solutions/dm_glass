@@ -1,0 +1,87 @@
+import 'package:dm_glass/dm_glass.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _items = [
+  GlassNavItem(icon: Icon(Icons.home_outlined), label: 'Início'),
+  GlassNavItem(icon: Icon(Icons.fitness_center), label: 'Treinos'),
+  GlassNavItem(icon: Icon(Icons.person_outline), label: 'Perfil'),
+];
+
+class _Host extends StatefulWidget {
+  const _Host({this.padding = EdgeInsets.zero});
+  final EdgeInsets padding;
+  @override
+  State<_Host> createState() => _HostState();
+}
+
+class _HostState extends State<_Host> {
+  int index = 0;
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: MediaQuery(
+          data: MediaQueryData(size: const Size(466, 678), padding: widget.padding),
+          child: GlassNavScaffold(
+            body: const ColoredBox(key: Key('body'), color: Colors.teal),
+            items: _items,
+            currentIndex: index,
+            onSelected: (i) => setState(() => index = i),
+            selectedColor: Colors.green,
+          ),
+        ),
+      );
+}
+
+/// Center of the bubble (the only DecoratedBox under IgnorePointer in the bar).
+Offset _bubble(WidgetTester t) => t.getCenter(
+      find.descendant(of: find.byType(IgnorePointer), matching: find.byType(DecoratedBox)).last,
+    );
+
+void main() {
+  setUp(() {
+    final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first as TestFlutterView;
+    view.physicalSize = const Size(466, 678);
+    view.devicePixelRatio = 1;
+  });
+
+  testWidgets('a bolha viaja da aba atual até a tocada, passando pelo meio', (t) async {
+    await t.pumpWidget(const _Host());
+    final start = _bubble(t);
+    final target = t.getCenter(find.text('Perfil'));
+
+    await t.tap(find.text('Perfil'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    final mid = _bubble(t);
+    expect(mid.dx, greaterThan(start.dx + 20), reason: 'saiu da aba de origem');
+    expect(mid.dx, lessThan(target.dx - 20), reason: 'ainda a caminho, não pulou');
+
+    await t.pumpAndSettle();
+    expect(_bubble(t).dx, moreOrLessEquals(target.dx, epsilon: 1));
+  });
+
+  testWidgets('arrastar a bolha escolhe a aba onde ela é solta', (t) async {
+    await t.pumpWidget(const _Host());
+    final from = t.getCenter(find.text('Início'));
+    final to = t.getCenter(find.text('Treinos'));
+    await t.dragFrom(from, Offset(to.dx - from.dx, 0));
+    await t.pumpAndSettle();
+    expect(t.state<_HostState>(find.byType(_Host)).index, 1);
+  });
+
+  testWidgets('iPhone Duo: abas viram trilho vertical na coluna da direita', (t) async {
+    await t.pumpWidget(const _Host(padding: EdgeInsets.only(top: 20, right: 85, bottom: 20)));
+    final home = t.getCenter(find.byIcon(Icons.home_outlined));
+    final profile = t.getCenter(find.byIcon(Icons.person_outline));
+    expect(home.dx, moreOrLessEquals(profile.dx, epsilon: 0.5), reason: 'empilhadas');
+    expect(home.dx, greaterThan(466 - 85), reason: 'dentro da coluna');
+    expect(t.getRect(find.byKey(const Key('body'))).right, 466 - 85, reason: 'conteúdo para antes da coluna');
+  });
+
+  test('coluna lateral só com recuo só à direita', () {
+    expect(GlassNavScaffold.sideColumn(const EdgeInsets.only(right: 85)), 85);
+    expect(GlassNavScaffold.sideColumn(const EdgeInsets.only(left: 59, right: 59)), 0, reason: 'iPhone deitado');
+    expect(GlassNavScaffold.sideColumn(const EdgeInsets.only(top: 59, bottom: 34)), 0);
+  });
+}
