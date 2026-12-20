@@ -61,9 +61,15 @@ class GlassDuoFrameState extends State<GlassDuoFrame> {
   /// Shows [spec] in the column (last caller wins).
   void show(DuoRailSpec spec) => _rail.value = spec;
 
-  /// Takes the rail out, if [owner] is the one showing it.
+  /// Takes the rail out, if [owner] is the one showing it. Runs after the
+  /// current frame: it is called from build and dispose, where the tree is
+  /// locked and the rail cannot rebuild.
   void hide(Object owner) {
-    if (_rail.value?.owner == owner) _rail.value = null;
+    if (_rail.value?.owner != owner) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _rail.value?.owner == owner) _rail.value = null;
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   @override

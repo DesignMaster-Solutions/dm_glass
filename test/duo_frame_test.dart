@@ -8,6 +8,7 @@ const _items = [
 ];
 
 final _nav = GlobalKey<NavigatorState>();
+final _showTabs = ValueNotifier(true);
 
 Widget _app(EdgeInsets padding) => MaterialApp(
       navigatorKey: _nav,
@@ -22,17 +23,23 @@ Widget _app(EdgeInsets padding) => MaterialApp(
           ),
         ),
       ),
-      home: GlassNavScaffold(
-        body: const SizedBox.expand(key: Key('tabs')),
-        items: _items,
-        currentIndex: 0,
-        onSelected: (_) {},
-        selectedColor: Colors.green,
+      home: ValueListenableBuilder<bool>(
+        valueListenable: _showTabs,
+        builder: (context, show, _) => show
+            ? GlassNavScaffold(
+                body: const SizedBox.expand(key: Key('tabs')),
+                items: _items,
+                currentIndex: 0,
+                onSelected: (_) {},
+                selectedColor: Colors.green,
+              )
+            : const SizedBox.expand(),
       ),
     );
 
 void main() {
   setUp(() {
+    _showTabs.value = true;
     final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
     view.physicalSize = const Size(466, 678);
     view.devicePixelRatio = 1;
@@ -54,6 +61,18 @@ void main() {
     _nav.currentState!.pop();
     await t.pumpAndSettle();
     expect(find.byType(GlassTabBar), findsOneWidget, reason: 'voltam ao voltar');
+  });
+
+  testWidgets('Duo: sair da tela de abas (dispose) tira o trilho sem erro', (t) async {
+    await t.pumpWidget(_app(const EdgeInsets.only(right: 85, bottom: 34)));
+    await t.pump();
+    expect(find.byType(GlassTabBar), findsOneWidget);
+    // Same route, the tab screen leaves the tree while it owns the rail (a
+    // shell that swaps its child, like go_router on a non-tab route).
+    _showTabs.value = false;
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.byType(GlassTabBar), findsNothing);
   });
 
   testWidgets('fora do Duo a moldura não muda nada: cápsula embaixo', (t) async {
