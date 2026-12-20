@@ -68,7 +68,8 @@ class GlassNavScaffold extends StatelessWidget {
             Positioned(
               right: 0,
               width: column,
-              bottom: bottom + 12,
+              // Same breathing room as the system apps: a bit into the home indicator zone.
+              bottom: bottom > 16 ? bottom - 8 : 8,
               child: Center(child: bar(Axis.vertical)),
             ),
           ],

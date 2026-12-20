@@ -49,7 +49,7 @@ class GlassTabBar extends StatefulWidget {
   final Color? tint;
 
   /// Main-axis size of each tab in a vertical bar.
-  static const double verticalItemExtent = 54;
+  static const double verticalItemExtent = 52;
 
   @override
   State<GlassTabBar> createState() => _GlassTabBarState();
@@ -126,7 +126,7 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
     final n = widget.items.length;
     final showLabels = widget.showLabels ?? !_vertical;
     final fg = widget.foreground ?? Theme.of(context).colorScheme.onSurface;
-    final crossSize = _vertical ? 58.0 : (showLabels ? 62.0 : 54.0);
+    final crossSize = _vertical ? 50.0 : (showLabels ? 62.0 : 54.0);
 
     return GlassSurface(
       tint: widget.tint,
@@ -243,7 +243,7 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               IconTheme.merge(
-                data: IconThemeData(color: color, size: 24),
+                data: IconThemeData(color: color, size: _vertical ? 22 : 24),
                 child: t > 0.5 ? (item.selectedIcon ?? item.icon) : item.icon,
               ),
               if (showLabels) ...[
