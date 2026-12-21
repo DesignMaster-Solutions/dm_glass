@@ -149,6 +149,30 @@ void main() {
         reason: 'sem faixa pintada à parte');
   });
 
+  testWidgets('Duo fullBleed + bleedBody: faixa das abas vai até a borda e recebe o recuo da coluna', (t) async {
+    late EdgeInsets visto;
+    await t.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(padding: const EdgeInsets.only(right: 85, bottom: 34)),
+        child: GlassDuoFrame(fullBleed: true, child: child!),
+      ),
+      home: GlassNavScaffold(
+        bleedBody: true,
+        body: Builder(builder: (context) {
+          visto = MediaQuery.paddingOf(context);
+          return const SizedBox.expand(key: Key('tabs'));
+        }),
+        items: _items,
+        currentIndex: 0,
+        onSelected: (_) {},
+        selectedColor: Colors.green,
+      ),
+    ));
+    await t.pump();
+    expect(t.getRect(find.byKey(const Key('tabs'))).right, 466);
+    expect(visto.right, 85, reason: 'a tela sabe onde está o relógio');
+  });
+
   testWidgets('fora do Duo a moldura não muda nada: cápsula embaixo', (t) async {
     await t.pumpWidget(_app(const EdgeInsets.only(top: 59, bottom: 34)));
     await t.pump();

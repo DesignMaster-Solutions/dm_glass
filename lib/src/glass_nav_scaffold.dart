@@ -25,6 +25,7 @@ class GlassNavScaffold extends StatefulWidget {
     this.floatingActionButton,
     this.maxBarWidth = 560,
     this.barBuilder,
+    this.bleedBody = false,
     super.key,
   });
 
@@ -42,6 +43,12 @@ class GlassNavScaffold extends StatefulWidget {
   /// Wraps the bar wherever it is drawn (bottom capsule or Duo rail), e.g. to
   /// dim it and drop its semantics while a sheet is open.
   final Widget Function(BuildContext context, Widget bar)? barBuilder;
+
+  /// With [GlassDuoFrame.fullBleed]: the tab content also runs under the Duo
+  /// column (bands, headers, images to the edge) and gets `padding.right` =
+  /// column; the screens keep texts and buttons out of it (SafeArea). Off:
+  /// the content stops left of the column.
+  final bool bleedBody;
 
   /// See [GlassDuoFrame.sideColumn].
   static double sideColumn(EdgeInsets p) => GlassDuoFrame.sideColumn(p);
@@ -98,7 +105,7 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
       });
       // Edge to edge: the Scaffold background runs under the column, the tab
       // content stays left of it (the rail floats there).
-      final column = frame.fullBleed ? GlassDuoFrame.sideColumn(MediaQuery.paddingOf(context)) : 0.0;
+      final column = frame.fullBleed && !widget.bleedBody ? GlassDuoFrame.sideColumn(MediaQuery.paddingOf(context)) : 0.0;
       return Scaffold(
         backgroundColor: widget.backgroundColor,
         floatingActionButton: widget.floatingActionButton,
