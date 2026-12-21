@@ -57,8 +57,10 @@ class GlassTabBar extends StatefulWidget {
 
 class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStateMixin {
   // Bubble position in tab units (0 = first tab), fractional while moving.
-  late final AnimationController _pos =
-      AnimationController.unbounded(vsync: this, value: widget.currentIndex.toDouble());
+  late final AnimationController _pos = AnimationController.unbounded(
+    vsync: this,
+    value: widget.currentIndex.toDouble(),
+  );
   static const _spring = SpringDescription(mass: 1, stiffness: 420, damping: 27);
   bool _dragging = false;
   double _dragVelocity = 0;
@@ -93,8 +95,7 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
     widget.onSelected(index);
   }
 
-  double _toUnits(double local, double extent) =>
-      (local / extent - 0.5).clamp(-0.25, widget.items.length - 0.75);
+  double _toUnits(double local, double extent) => (local / extent - 0.5).clamp(-0.25, widget.items.length - 0.75);
 
   void _dragStart(double local, double extent) {
     _pos.stop();
@@ -248,16 +249,25 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
               ),
               if (showLabels) ...[
                 const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    item.label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 10.5,
-                      fontWeight: t > 0.5 ? FontWeight.w700 : FontWeight.w500,
-                      letterSpacing: 0,
+                // A gap between neighbours and clear of the round ends: with five tabs and a large system font
+                // the labels filled their slots edge to edge and the last one was cut by the capsule.
+                CustomSingleChildLayout(
+                  delegate: _LabelSlot(
+                    height: MediaQuery.textScalerOf(context).scale(10.5) * 1.4,
+                    left: i == 0 ? 9 : 2,
+                    right: i == widget.items.length - 1 ? 9 : 2,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 10.5,
+                        fontWeight: t > 0.5 ? FontWeight.w700 : FontWeight.w500,
+                        letterSpacing: 0,
+                      ),
                     ),
                   ),
                 ),
@@ -268,4 +278,29 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
       ),
     );
   }
+}
+
+/// The label stays centered under its icon and only moves in when it would cross [left]/[right]
+/// (the round end of the capsule or the next label); too wide for both, it shrinks (FittedBox).
+class _LabelSlot extends SingleChildLayoutDelegate {
+  const _LabelSlot({required this.height, required this.left, required this.right});
+  final double height;
+  final double left;
+  final double right;
+
+  @override
+  Size getSize(BoxConstraints constraints) => Size(constraints.maxWidth, height);
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(maxWidth: (constraints.maxWidth - left - right).clamp(0, double.infinity), maxHeight: height);
+
+  @override
+  Offset getPositionForChild(Size size, Size child) => Offset(
+    ((size.width - child.width) / 2).clamp(left, size.width - right - child.width),
+    (size.height - child.height) / 2,
+  );
+
+  @override
+  bool shouldRelayout(_LabelSlot old) => old.height != height || old.left != left || old.right != right;
 }

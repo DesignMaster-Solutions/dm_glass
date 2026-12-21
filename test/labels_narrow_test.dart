@@ -1,0 +1,46 @@
+import 'package:dm_glass/dm_glass.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Five tabs on a 320 px phone with the system font at 130% (Representante, 21/12/2026): each label
+/// filled its slot to the edge, so "Pedidos" and "Carteira" read as one word and the last label was cut
+/// by the round end of the capsule. Labels keep a gap between them and clear of the ends.
+void main() {
+  const labels = ['Hoje', 'Rota', 'Pedidos', 'Carteira', 'Financeiro'];
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('rótulos separados e longe das pontas a 248 px com letra $scale', (t) async {
+      t.view.physicalSize = const Size(248, 120);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(size: const Size(248, 120), textScaler: TextScaler.linear(scale)),
+            child: Material(
+              child: Align(
+                child: GlassTabBar(
+                  items: [for (final l in labels) GlassNavItem(icon: const Icon(Icons.circle), label: l)],
+                  currentIndex: 4,
+                  onSelected: (_) {},
+                  selectedColor: Colors.amber,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final bar = t.getRect(find.byType(GlassTabBar));
+      final rects = [for (final l in labels) t.getRect(find.text(l))];
+      expect(rects.first.left - bar.left, greaterThanOrEqualTo(8), reason: 'primeiro rótulo longe da ponta redonda');
+      expect(bar.right - rects.last.right, greaterThanOrEqualTo(8), reason: 'último rótulo longe da ponta redonda');
+      for (var i = 1; i < rects.length; i++) {
+        expect(
+          rects[i].left - rects[i - 1].right,
+          greaterThanOrEqualTo(3.9),
+          reason: '${labels[i - 1]} | ${labels[i]}',
+        );
+      }
+    });
+  }
+}
