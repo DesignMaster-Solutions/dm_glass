@@ -43,4 +43,32 @@ void main() {
       }
     });
   }
+
+  for (final axis in Axis.values) {
+    testWidgets('rótulo com letra a 200% e 300% cabe na aba, eixo $axis', (t) async {
+      for (final scale in [2.0, 3.0]) {
+        await t.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(size: const Size(360, 640), textScaler: TextScaler.linear(scale)),
+              child: Material(
+                child: Center(
+                  child: GlassTabBar(
+                    axis: axis,
+                    showLabels: true,
+                    items: [for (final l in labels) GlassNavItem(icon: const Icon(Icons.circle), label: l)],
+                    currentIndex: 0,
+                    onSelected: (_) {},
+                    selectedColor: Colors.amber,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: '$scale');
+      }
+    });
+  }
 }
