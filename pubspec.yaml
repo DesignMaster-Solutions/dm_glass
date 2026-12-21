@@ -1,6 +1,6 @@
 name: dm_glass
 description: "Liquid Glass navigation for our Flutter apps: glass surface, tab bar with a bubble that flows between tabs, and the iPhone Duo side column rail."
-version: 0.2.6
+version: 0.2.7
 publish_to: none
 repository: https://github.com/DesignMaster-Solutions/dm_glass
 
