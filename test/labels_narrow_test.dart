@@ -68,6 +68,12 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: '$scale');
+        if (axis == Axis.vertical) {
+          final x = t.getCenter(find.byType(GlassTabBar)).dx;
+          for (final l in labels) {
+            expect(t.getCenter(find.text(l)).dx, closeTo(x, 0.5), reason: '$l centrado no trilho');
+          }
+        }
       }
     });
   }

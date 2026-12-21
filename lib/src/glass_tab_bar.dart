@@ -255,8 +255,8 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
                   delegate: _LabelSlot(
                     // Never taller than what the icon leaves in the tab (rail 52, capsule 62): at 200% the rail overflowed.
                     height: (MediaQuery.textScalerOf(context).scale(10.5) * 1.4).clamp(0, _vertical ? 28 : 36),
-                    left: i == 0 ? 9 : 2,
-                    right: i == widget.items.length - 1 ? 9 : 2,
+                    left: !_vertical && i == 0 ? 9 : 2,
+                    right: !_vertical && i == widget.items.length - 1 ? 9 : 2,
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
