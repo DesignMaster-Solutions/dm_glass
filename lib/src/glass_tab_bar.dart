@@ -312,11 +312,16 @@ class _Slots {
     final n = labels.length;
     final even = main / n;
     final floor = math.min(_minTab, even);
+    // Room to sit inside the bubble first; it goes before the letters get smaller.
+    var room = end;
     double need(int i, double k) =>
-        math.max(floor, labels[i] * k + 1 + (i == 0 ? end : side) + (i == n - 1 ? end : side));
+        math.max(floor, labels[i] * k + 1 + (i == 0 ? end : room) + (i == n - 1 ? end : room));
     List<double> needs(double k) => [for (var i = 0; i < n; i++) need(i, k)];
     double total(List<double> sizes) => sizes.fold(0, (a, b) => a + b);
     var k = 1.0;
+    while (room > side && total(needs(k)) > main + 0.01) {
+      room -= 1;
+    }
     while (k > 0.02 && total(needs(k)) > main + 0.01) {
       k -= 0.02;
     }

@@ -154,6 +154,11 @@ void main() {
         final active = t.getRect(find.ancestor(of: find.text(labels[4]), matching: find.byType(GestureDetector)).first);
         expect(bubble.center.dx, closeTo(active.center.dx, 0.5));
         expect(bubble.width, closeTo(active.width - 8, 0.5));
+        // Room left over goes around the long label, which sat across the edge of the bubble.
+        if (width == 296 && scale == 1) {
+          final label = t.getRect(find.text(labels[4]));
+          expect(label.center.dx, closeTo(bubble.center.dx, 4));
+        }
       });
     }
   }
