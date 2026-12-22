@@ -110,4 +110,70 @@ void main() {
     }
     expect(failed, isEmpty);
   });
+
+  Widget bar(double width, double scale, List<String> names, int current, ValueChanged<int> onSelected) => MaterialApp(
+    home: MediaQuery(
+      data: MediaQueryData(size: const Size(800, 600), textScaler: TextScaler.linear(scale)),
+      child: Material(
+        child: Center(
+          child: SizedBox(
+            width: width,
+            child: GlassTabBar(
+              items: [for (final l in names) GlassNavItem(icon: const Icon(Icons.circle), label: l)],
+              currentIndex: current,
+              onSelected: onSelected,
+              selectedColor: Colors.amber,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  // Representante, 22/12/2026: at 360 px "Financeiro" shrank alone and read much smaller than its neighbours.
+  for (final width in [226.0, 266.0, 296.0]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('nomes no mesmo corpo a $width px com letra $scale, aba com 40 px ou mais', (t) async {
+        final taps = <int>[];
+        await t.pumpWidget(bar(width, scale, labels, 4, taps.add));
+        await t.pumpAndSettle();
+        final heights = [for (final l in labels) t.getRect(find.text(l)).height];
+        for (var i = 0; i < labels.length; i++) {
+          expect(heights[i], closeTo(heights.first, 0.6), reason: labels[i]);
+          await t.tap(find.text(labels[i]));
+        }
+        expect(taps, [0, 1, 2, 3, 4]);
+        final tabs = [
+          for (final l in labels)
+            t.getSize(find.ancestor(of: find.text(l), matching: find.byType(GestureDetector)).first).width,
+        ];
+        expect(tabs.reduce((a, b) => a < b ? a : b), greaterThanOrEqualTo(39.9));
+        expect(tabs.reduce((a, b) => a + b), closeTo(width, 0.01));
+        // The bubble rests on the active tab, whatever the tab's width.
+        final bubble = t.getRect(find.byWidgetPredicate((w) => w is Positioned));
+        final active = t.getRect(find.ancestor(of: find.text(labels[4]), matching: find.byType(GestureDetector)).first);
+        expect(bubble.center.dx, closeTo(active.center.dx, 0.5));
+        expect(bubble.width, closeTo(active.width - 8, 0.5));
+      });
+    }
+  }
+
+  testWidgets('nomes que cabem deixam as abas iguais; arrastar solta na aba sob o dedo', (t) async {
+    const short = ['A', 'B', 'C', 'D', 'E'];
+    await t.pumpWidget(bar(300, 1, short, 0, (_) {}));
+    for (final l in short) {
+      expect(t.getSize(find.ancestor(of: find.text(l), matching: find.byType(GestureDetector)).first).width, 60);
+    }
+    final taps = <int>[];
+    await t.pumpWidget(bar(266, 1, labels, 0, taps.add));
+    await t.pumpAndSettle();
+    final g = await t.startGesture(t.getCenter(find.text('Hoje')));
+    for (final l in ['Rota', 'Pedidos', 'Carteira']) {
+      await g.moveTo(t.getCenter(find.text(l)));
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    expect(taps, [3]);
+  });
 }

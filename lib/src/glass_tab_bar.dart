@@ -97,18 +97,18 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
     widget.onSelected(index);
   }
 
-  double _toUnits(double local, double extent) => (local / extent - 0.5).clamp(-0.25, widget.items.length - 0.75);
+  double _toUnits(double local, _Slots slots) => slots.unitsAt(local).clamp(-0.25, widget.items.length - 0.75);
 
-  void _dragStart(double local, double extent) {
+  void _dragStart(double local, _Slots slots) {
     _pos.stop();
     setState(() => _dragging = true);
-    _pos.value = _toUnits(local, extent);
+    _pos.value = _toUnits(local, slots);
     _hover = _pos.value.round();
   }
 
-  void _dragUpdate(double local, double delta, double extent) {
-    _pos.value = _toUnits(local, extent);
-    _dragVelocity = delta / extent * 60;
+  void _dragUpdate(double local, double delta, _Slots slots) {
+    _pos.value = _toUnits(local, slots);
+    _dragVelocity = delta / slots.mean * 60;
     final hover = _pos.value.round().clamp(0, widget.items.length - 1);
     if (hover != _hover) {
       _hover = hover;
@@ -136,25 +136,28 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
       child: LayoutBuilder(
         builder: (context, box) {
           final main = _vertical ? GlassTabBar.verticalItemExtent * n : box.maxWidth;
-          final extent = main / n;
+          final labelSize = MediaQuery.textScalerOf(context).scale(_labelSize);
+          final slots = _vertical
+              ? _Slots.even(main, n, labelSize)
+              : _Slots.fit(main, showLabels ? _labelWidths(context, labelSize) : List.filled(n, 0), labelSize);
           double local(Offset p) => _vertical ? p.dy : p.dx;
-          void onStart(DragStartDetails d) => _dragStart(local(d.localPosition), extent);
-          void onUpdate(DragUpdateDetails d) => _dragUpdate(local(d.localPosition), d.primaryDelta ?? 0, extent);
-          void onEnd(DragEndDetails d) => _dragEnd(d.primaryVelocity ?? 0, extent);
+          void onStart(DragStartDetails d) => _dragStart(local(d.localPosition), slots);
+          void onUpdate(DragUpdateDetails d) => _dragUpdate(local(d.localPosition), d.primaryDelta ?? 0, slots);
+          void onEnd(DragEndDetails d) => _dragEnd(d.primaryVelocity ?? 0, slots.mean);
 
           final bar = AnimatedBuilder(
             animation: _pos,
             builder: (context, _) => Stack(
               children: [
-                _bubble(extent, crossSize),
+                _bubble(slots, crossSize),
                 Flex(
                   direction: widget.axis,
                   children: [
                     for (var i = 0; i < n; i++)
                       SizedBox(
-                        width: _vertical ? crossSize : extent,
-                        height: _vertical ? extent : crossSize,
-                        child: _tab(i, fg, showLabels),
+                        width: _vertical ? crossSize : slots.extents[i],
+                        height: _vertical ? slots.extents[i] : crossSize,
+                        child: _tab(i, fg, showLabels, slots.labelSize),
                       ),
                   ],
                 ),
@@ -188,15 +191,15 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
     );
   }
 
-  Widget _bubble(double extent, double crossSize) {
+  Widget _bubble(_Slots slots, double crossSize) {
     const inset = 4.0;
     final speed = (_dragging ? _dragVelocity : _pos.velocity).abs();
     // Stretches along the way and thins a little across, like a drop.
     final stretch = 1 + (speed * 0.06).clamp(0.0, 0.42);
     final lift = _dragging ? 1.12 : 1.0;
-    final along = (extent - inset * 2) * stretch * lift;
+    final along = (slots.extentAt(_pos.value) - inset * 2) * stretch * lift;
     final across = (crossSize - inset * 2) * (1 - (stretch - 1) * 0.3) * lift;
-    final center = (_pos.value + 0.5) * extent;
+    final center = slots.centerAt(_pos.value);
     final c = widget.selectedColor;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Positioned(
@@ -223,7 +226,25 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
     );
   }
 
-  Widget _tab(int i, Color fg, bool showLabels) {
+  static const _labelSize = 10.5;
+
+  TextStyle _labelStyle(double size, FontWeight weight) =>
+      TextStyle(fontSize: size, fontWeight: weight, letterSpacing: 0);
+
+  /// Each label's width in bold (the selected weight), so picking a tab never moves the others.
+  List<double> _labelWidths(BuildContext context, double size) {
+    final style = DefaultTextStyle.of(context).style.merge(_labelStyle(size, FontWeight.w700));
+    return [
+      for (final item in widget.items)
+        TextPainter.computeWidth(
+          text: TextSpan(text: item.label, style: style),
+          textDirection: Directionality.of(context),
+          maxLines: 1,
+        ),
+    ];
+  }
+
+  Widget _tab(int i, Color fg, bool showLabels, double labelSize) {
     final item = widget.items[i];
     // 1 under the bubble, 0 one tab away: color and lens zoom follow it.
     final t = (1 - (_pos.value - i).abs()).clamp(0.0, 1.0);
@@ -256,21 +277,17 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
                 CustomSingleChildLayout(
                   delegate: _LabelSlot(
                     // Never taller than what the icon leaves in the tab (rail 52, capsule 62): at 200% the rail overflowed.
-                    height: (MediaQuery.textScalerOf(context).scale(10.5) * 1.4).clamp(0, _vertical ? 28 : 36),
-                    left: !_vertical && i == 0 ? 9 : 2,
-                    right: !_vertical && i == widget.items.length - 1 ? 9 : 2,
+                    height: (labelSize * 1.4).clamp(0, _vertical ? 28 : 36),
+                    left: !_vertical && i == 0 ? _Slots.end : _Slots.side,
+                    right: !_vertical && i == widget.items.length - 1 ? _Slots.end : _Slots.side,
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       item.label,
                       maxLines: 1,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 10.5,
-                        fontWeight: t > 0.5 ? FontWeight.w700 : FontWeight.w500,
-                        letterSpacing: 0,
-                      ),
+                      textScaler: TextScaler.noScaling, // labelSize already carries the system font
+                      style: _labelStyle(labelSize, t > 0.5 ? FontWeight.w700 : FontWeight.w500).copyWith(color: color),
                     ),
                   ),
                 ),
@@ -280,6 +297,79 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
         ),
       ),
     );
+  }
+}
+
+/// Where each tab sits along the bar. Even tabs whenever every label fits; when a long one does not
+/// ("Financeiro" beside "Hoje" on a 360 px phone), it takes width the short ones leave over, and only if
+/// that is still not enough all labels go down together, so one never reads smaller than the others.
+class _Slots {
+  _Slots._(this.extents, this.labelSize);
+
+  _Slots.even(double main, int n, double labelSize) : this._(List.filled(n, main / n), labelSize);
+
+  factory _Slots.fit(double main, List<double> labels, double labelSize) {
+    final n = labels.length;
+    final even = main / n;
+    final floor = math.min(_minTab, even);
+    double need(int i, double k) =>
+        math.max(floor, labels[i] * k + 1 + (i == 0 ? end : side) + (i == n - 1 ? end : side));
+    List<double> needs(double k) => [for (var i = 0; i < n; i++) need(i, k)];
+    double total(List<double> sizes) => sizes.fold(0, (a, b) => a + b);
+    var k = 1.0;
+    while (k > 0.02 && total(needs(k)) > main + 0.01) {
+      k -= 0.02;
+    }
+    final sizes = needs(k);
+    if (total(sizes) > main + 0.01) return _Slots.even(main, n, labelSize * k); // a first frame with no width
+    // The tabs that need more than an even share keep their need; the rest split what is left.
+    final wide = <int>{};
+    var share = even;
+    while (wide.length < n) {
+      final more = [
+        for (var i = 0; i < n; i++)
+          if (!wide.contains(i) && sizes[i] > share + 0.01) i,
+      ];
+      if (more.isEmpty) break;
+      wide.addAll(more);
+      share = (main - wide.fold(0.0, (a, i) => a + sizes[i])) / math.max(1, n - wide.length);
+    }
+    return _Slots._([for (var i = 0; i < n; i++) wide.contains(i) ? sizes[i] : share], labelSize * k);
+  }
+
+  /// Room beside a label: the round end of the capsule and the gap to the next label.
+  static const end = 9.0, side = 2.0;
+  static const _minTab = 40.0;
+
+  final List<double> extents;
+  final double labelSize;
+
+  late final double mean = extents.fold(0.0, (a, b) => a + b) / extents.length;
+  late final List<double> _centers = () {
+    var start = 0.0;
+    return [for (final e in extents) (start += e) - e / 2];
+  }();
+
+  /// Tab units (0 = middle of the first tab) to pixels and back, straight between the middles.
+  double centerAt(double units) {
+    if (extents.length < 2) return (units + 0.5) * mean;
+    final a = units.floor().clamp(0, extents.length - 2);
+    return _centers[a] + (_centers[a + 1] - _centers[a]) * (units - a);
+  }
+
+  double unitsAt(double px) {
+    if (extents.length < 2) return px / mean - 0.5;
+    var a = 0;
+    while (a < extents.length - 2 && px > _centers[a + 1]) {
+      a++;
+    }
+    return a + (px - _centers[a]) / (_centers[a + 1] - _centers[a]);
+  }
+
+  double extentAt(double units) {
+    final a = units.floor().clamp(0, extents.length - 1);
+    final b = math.min(a + 1, extents.length - 1);
+    return extents[a] + (extents[b] - extents[a]) * (units - a).clamp(0.0, 1.0);
   }
 }
 
