@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -298,7 +302,8 @@ class _LabelSlot extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size child) => Offset(
-    ((size.width - child.width) / 2).clamp(left, size.width - right - child.width),
+    // No room (0-wide first frame on Android): stay at left; clamp throws when its upper limit is below the lower.
+    ((size.width - child.width) / 2).clamp(left, math.max(left, size.width - right - child.width)),
     (size.height - child.height) / 2,
   );
 

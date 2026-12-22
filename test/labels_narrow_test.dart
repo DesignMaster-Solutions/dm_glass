@@ -77,4 +77,37 @@ void main() {
       }
     });
   }
+
+  // Production, 22/12/2026 01:03 (Android, Representante): "Invalid argument(s): 9.0" and "2.0" from the clamp.
+  // The first frame of a cold start can be 0 wide, and a label that fills its slot leaves no room to move.
+  testWidgets('barra sem largura ou com rótulo que enche a vaga não estoura', (t) async {
+    final failed = <String>[];
+    for (final scale in [1.0, 1.3, 2.0]) {
+      for (final width in [0.0, 5.0, 20.0, for (var w = 200.0; w <= 420; w += 0.7) w]) {
+        await t.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(size: const Size(800, 600), textScaler: TextScaler.linear(scale)),
+              child: Material(
+                child: Center(
+                  child: SizedBox(
+                    width: width,
+                    child: GlassTabBar(
+                      items: [for (final l in labels) GlassNavItem(icon: const Icon(Icons.circle), label: l)],
+                      currentIndex: 4,
+                      onSelected: (_) {},
+                      selectedColor: Colors.amber,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final e = t.takeException();
+        if (e != null) failed.add('$width px/$scale: ${'$e'.split('\n').first}');
+      }
+    }
+    expect(failed, isEmpty);
+  });
 }
