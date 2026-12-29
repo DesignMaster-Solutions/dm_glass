@@ -1,5 +1,6 @@
 import 'package:dm_glass/dm_glass.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _items = [
@@ -36,7 +37,10 @@ class _HostState extends State<_Host> {
 
 /// Center of the bubble (the only DecoratedBox under IgnorePointer in the bar).
 Offset _bubble(WidgetTester t) => t.getCenter(
-      find.descendant(of: find.byType(IgnorePointer), matching: find.byType(DecoratedBox)).last,
+      find.descendant(
+        of: find.descendant(of: find.byType(GlassTabBar), matching: find.byType(IgnorePointer)),
+        matching: find.byType(DecoratedBox),
+      ),
     );
 
 void main() {
@@ -95,6 +99,66 @@ void main() {
     await t.dragFrom(from, Offset(to.dx - from.dx, 0));
     await t.pumpAndSettle();
     expect(t.state<_HostState>(find.byType(_Host)).index, 1);
+  });
+
+  group('pelo teclado', () {
+    final rings = find.byWidgetPredicate((w) => w is DecoratedBox && w.decoration is ShapeDecoration);
+    String here(WidgetTester t) {
+      final node = FocusManager.instance.primaryFocus!.context! as Element;
+      return t.widget<Text>(find.descendant(of: find.byElementPredicate((e) => e == node), matching: find.byType(Text))).data!;
+    }
+
+    testWidgets('Tab passa por cada aba com o anel, e Enter ou espaço troca de tela', (t) async {
+      await t.pumpWidget(const _Host());
+      expect(rings, findsNothing);
+      for (final (i, item) in _items.indexed) {
+        await t.sendKeyEvent(LogicalKeyboardKey.tab);
+        await t.pump();
+        expect(here(t), item.label);
+        expect(find.descendant(of: rings, matching: find.text(item.label)), findsOneWidget);
+        await t.sendKeyEvent(i.isEven ? LogicalKeyboardKey.enter : LogicalKeyboardKey.space);
+        await t.pump();
+        expect(t.state<_HostState>(find.byType(_Host)).index, i);
+      }
+      expect(
+        t.getSemantics(find.text('Perfil')),
+        isSemantics(label: 'Perfil', isFocusable: true, isFocused: true, hasTapAction: true, hasFocusAction: true),
+      );
+    });
+
+    testWidgets('quem toca não vê o anel', (t) async {
+      await t.pumpWidget(const _Host());
+      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      await t.pump();
+      expect(rings, findsOneWidget);
+      await t.tap(find.text('Perfil'));
+      await t.pumpAndSettle();
+      expect(rings, findsNothing);
+    });
+
+    testWidgets('a página vem inteira antes das abas, mesmo mais alta que a tela', (t) async {
+      final lines = [for (var i = 0; i < 30; i++) 'linha $i'];
+      await t.pumpWidget(
+        MaterialApp(
+          home: GlassNavScaffold(
+            body: SingleChildScrollView(
+              child: Column(children: [for (final line in lines) TextButton(onPressed: () {}, child: Text(line))]),
+            ),
+            items: _items,
+            currentIndex: 0,
+            onSelected: (_) {},
+            selectedColor: Colors.green,
+          ),
+        ),
+      );
+      final order = <String>[];
+      while (order.length < lines.length + _items.length) {
+        await t.sendKeyEvent(LogicalKeyboardKey.tab);
+        await t.pumpAndSettle();
+        order.add(here(t));
+      }
+      expect(order, [...lines, for (final item in _items) item.label]);
+    });
   });
 
   testWidgets('iPhone Duo: abas viram trilho vertical na coluna da direita', (t) async {

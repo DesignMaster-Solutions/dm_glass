@@ -72,6 +72,9 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
   double _dragVelocity = 0;
   int _hover = 0;
 
+  /// The tab where the keys are, for who moves by them.
+  int? _ring;
+
   bool get _vertical => widget.axis == Axis.vertical;
 
   @override
@@ -256,49 +259,65 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
     final color = Color.lerp(fg, widget.selectedColor, t)!;
     final zoom = 1 + (_dragging ? 0.14 : 0.0) * t;
     final selected = i == widget.currentIndex;
-    return Semantics(
-      role: SemanticsRole.tab,
-      selected: selected,
-      button: true,
-      label: item.semanticLabel ?? item.label,
-      excludeSemantics: true,
-      onTap: () => _select(i),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+    final go = CallbackAction<Intent>(onInvoke: (_) => _select(i));
+    return FocusableActionDetector(
+      // In a browser Enter comes as the second.
+      actions: {ActivateIntent: go, ButtonActivateIntent: go},
+      onShowFocusHighlight: (on) => setState(() => _ring = on ? i : (_ring == i ? null : _ring)),
+      child: Semantics(
+        role: SemanticsRole.tab,
+        selected: selected,
+        button: true,
+        label: item.semanticLabel ?? item.label,
+        excludeSemantics: true,
         onTap: () => _select(i),
-        child: Transform.scale(
-          scale: zoom,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconTheme.merge(
-                data: IconThemeData(color: color, size: _vertical ? 22 : 24),
-                child: t > 0.5 ? (item.selectedIcon ?? item.icon) : item.icon,
-              ),
-              if (showLabels) ...[
-                const SizedBox(height: 2),
-                // A gap between neighbours and clear of the round ends: with five tabs and a large system font
-                // the labels filled their slots edge to edge and the last one was cut by the capsule.
-                CustomSingleChildLayout(
-                  delegate: _LabelSlot(
-                    // Never taller than what the icon leaves in the tab: at 200% the rail (52) overflowed, and in the
-                    // capsule (62) the icon stuck out of the bubble.
-                    height: (labelSize * 1.4).clamp(0, 28),
-                    left: !_vertical && i == 0 ? _Slots.end : _Slots.side,
-                    right: !_vertical && i == widget.items.length - 1 ? _Slots.end : _Slots.side,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _select(i),
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            // Right around the bubble.
+            decoration: _ring == i
+                ? ShapeDecoration(shape: StadiumBorder(side: BorderSide(color: fg, width: 2, strokeAlign: -3)))
+                : const BoxDecoration(),
+            child: Transform.scale(
+              scale: zoom,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconTheme.merge(
+                    data: IconThemeData(color: color, size: _vertical ? 22 : 24),
+                    child: t > 0.5 ? (item.selectedIcon ?? item.icon) : item.icon,
                   ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      textScaler: TextScaler.noScaling, // labelSize already carries the system font
-                      style: _labelStyle(labelSize, t > 0.5 ? FontWeight.w700 : FontWeight.w500).copyWith(color: color),
+                  if (showLabels) ...[
+                    const SizedBox(height: 2),
+                    // A gap between neighbours and clear of the round ends: with five tabs and a large system font
+                    // the labels filled their slots edge to edge and the last one was cut by the capsule.
+                    CustomSingleChildLayout(
+                      delegate: _LabelSlot(
+                        // Never taller than what the icon leaves in the tab: at 200% the rail (52) overflowed, and in
+                        // the capsule (62) the icon stuck out of the bubble.
+                        height: (labelSize * 1.4).clamp(0, 28),
+                        left: !_vertical && i == 0 ? _Slots.end : _Slots.side,
+                        right: !_vertical && i == widget.items.length - 1 ? _Slots.end : _Slots.side,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          item.label,
+                          maxLines: 1,
+                          textScaler: TextScaler.noScaling, // labelSize already carries the system font
+                          style: _labelStyle(
+                            labelSize,
+                            t > 0.5 ? FontWeight.w700 : FontWeight.w500,
+                          ).copyWith(color: color),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ],
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

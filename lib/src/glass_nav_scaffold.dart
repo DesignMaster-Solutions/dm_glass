@@ -81,6 +81,8 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    // By keys, the whole page comes before the tabs, also what is still under them.
+    final body = FocusTraversalGroup(policy: FocusTraversalGroup.maybeOf(context), child: widget.body);
     final frame = GlassDuoFrame.activeOf(context);
     if (_frame != frame) _frame?.hide(this);
     _frame = frame;
@@ -110,10 +112,10 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
         backgroundColor: widget.backgroundColor,
         floatingActionButton: widget.floatingActionButton,
         body: column == 0
-            ? widget.body
+            ? body
             : Padding(
                 padding: EdgeInsets.only(right: column),
-                child: MediaQuery.removePadding(context: context, removeRight: true, child: widget.body),
+                child: MediaQuery.removePadding(context: context, removeRight: true, child: body),
               ),
       );
     }
@@ -128,7 +130,7 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
           children: [
             Positioned.fill(
               right: column,
-              child: MediaQuery.removePadding(context: context, removeRight: true, child: widget.body),
+              child: MediaQuery.removePadding(context: context, removeRight: true, child: body),
             ),
             Positioned(
               right: 0,
@@ -155,7 +157,7 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
           final lift = mq.padding.bottom > mq.viewPadding.bottom ? mq.padding.bottom : mq.viewPadding.bottom;
           return MediaQuery(
             data: mq.copyWith(viewPadding: mq.viewPadding.copyWith(bottom: lift)),
-            child: widget.body,
+            child: body,
           );
         },
       ),
