@@ -71,6 +71,23 @@ void main() {
     expect(_bubble(t).dx, moreOrLessEquals(t.getCenter(find.text('Perfil')).dx, epsilon: 1));
   });
 
+  testWidgets('o leitor de tela ouve o semanticLabel, e o label quando não há', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: GlassTabBar(
+        items: const [
+          GlassNavItem(icon: Icon(Icons.home_outlined), label: 'Início'),
+          GlassNavItem(icon: Icon(Icons.chat), label: 'Chat', semanticLabel: 'Chat, 2 novas'),
+        ],
+        currentIndex: 0,
+        onSelected: (_) {},
+        selectedColor: Colors.green,
+      ),
+    ));
+    expect(find.bySemanticsLabel('Início'), findsOneWidget);
+    expect(find.bySemanticsLabel('Chat, 2 novas'), findsOneWidget);
+    expect(find.text('Chat'), findsOneWidget);
+  });
+
   testWidgets('arrastar a bolha escolhe a aba onde ela é solta', (t) async {
     await t.pumpWidget(const _Host());
     final from = t.getCenter(find.text('Início'));

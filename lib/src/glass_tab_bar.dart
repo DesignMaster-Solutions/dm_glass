@@ -9,11 +9,15 @@ import 'glass_surface.dart';
 
 /// One tab of a [GlassTabBar].
 class GlassNavItem {
-  const GlassNavItem({required this.icon, required this.label, this.selectedIcon});
+  const GlassNavItem({required this.icon, required this.label, this.selectedIcon, this.semanticLabel});
 
   final Widget icon;
   final Widget? selectedIcon;
   final String label;
+
+  /// Said in place of [label] by a screen reader: what a badge on the icon only shows ("Messages, 2 new"). Start it
+  /// with [label], so that Voice Control still finds the tab by the name on it.
+  final String? semanticLabel;
 }
 
 /// Tab bar on glass with ONE bubble that flows from the current tab to the
@@ -256,7 +260,7 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
       role: SemanticsRole.tab,
       selected: selected,
       button: true,
-      label: item.label,
+      label: item.semanticLabel ?? item.label,
       excludeSemantics: true,
       onTap: () => _select(i),
       child: GestureDetector(
