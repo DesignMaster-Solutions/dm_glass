@@ -83,7 +83,8 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
   }
 
   void _flowTo(int index, {double velocity = 0}) {
-    if (MediaQuery.disableAnimationsOf(context)) {
+    // Android and browsers ask with the first, an iPhone's "Reduce Motion" only with the second.
+    if (MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context)) {
       _pos.value = index.toDouble();
       return;
     }
@@ -276,8 +277,9 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
                 // the labels filled their slots edge to edge and the last one was cut by the capsule.
                 CustomSingleChildLayout(
                   delegate: _LabelSlot(
-                    // Never taller than what the icon leaves in the tab (rail 52, capsule 62): at 200% the rail overflowed.
-                    height: (labelSize * 1.4).clamp(0, _vertical ? 28 : 36),
+                    // Never taller than what the icon leaves in the tab: at 200% the rail (52) overflowed, and in the
+                    // capsule (62) the icon stuck out of the bubble.
+                    height: (labelSize * 1.4).clamp(0, 28),
                     left: !_vertical && i == 0 ? _Slots.end : _Slots.side,
                     right: !_vertical && i == widget.items.length - 1 ? _Slots.end : _Slots.side,
                   ),

@@ -68,6 +68,14 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: '$scale');
+        if (axis == Axis.horizontal) {
+          // An iPad at the largest text size (A Good Month, 29/12/2026): the icons stuck out of the top of the bubble.
+          expect(
+            t.getRect(find.byIcon(Icons.circle).first).top - t.getRect(find.byType(GlassTabBar)).top,
+            greaterThanOrEqualTo(4),
+            reason: 'ícone dentro da bolha, letra $scale',
+          );
+        }
         if (axis == Axis.vertical) {
           final x = t.getCenter(find.byType(GlassTabBar)).dx;
           for (final l in labels) {

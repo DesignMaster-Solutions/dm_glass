@@ -9,8 +9,9 @@ const _items = [
 ];
 
 class _Host extends StatefulWidget {
-  const _Host({this.padding = EdgeInsets.zero});
+  const _Host({this.padding = EdgeInsets.zero, this.reduceMotion = false});
   final EdgeInsets padding;
+  final bool reduceMotion;
   @override
   State<_Host> createState() => _HostState();
 }
@@ -21,7 +22,7 @@ class _HostState extends State<_Host> {
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
         home: MediaQuery(
-          data: MediaQueryData(size: const Size(466, 678), padding: widget.padding),
+          data: MediaQueryData(size: const Size(466, 678), padding: widget.padding, reduceMotion: widget.reduceMotion),
           child: GlassNavScaffold(
             body: const ColoredBox(key: Key('body'), color: Colors.teal),
             items: _items,
@@ -59,6 +60,15 @@ void main() {
 
     await t.pumpAndSettle();
     expect(_bubble(t).dx, moreOrLessEquals(target.dx, epsilon: 1));
+  });
+
+  // An iPhone says it in reduceMotion, and leaves disableAnimations alone.
+  testWidgets('"Reduzir Movimento" do iPhone: a bolha já aparece na aba tocada', (t) async {
+    await t.pumpWidget(const _Host(reduceMotion: true));
+    await t.tap(find.text('Perfil'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    expect(_bubble(t).dx, moreOrLessEquals(t.getCenter(find.text('Perfil')).dx, epsilon: 1));
   });
 
   testWidgets('arrastar a bolha escolhe a aba onde ela é solta', (t) async {
