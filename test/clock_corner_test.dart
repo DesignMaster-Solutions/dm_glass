@@ -35,7 +35,15 @@ void main() {
     expect(add.bottom, lessThanOrEqualTo(_clock.bottom), reason: 'on the clock row');
     expect(add.right, lessThanOrEqualTo(_clock.left));
     expect(add.center.dy, closeTo(48, 2), reason: 'centered on the clock');
-    expect(t.getRect(find.byKey(const Key('body'))).top, 76, reason: 'the page wins the room');
+    expect(t.getRect(find.byKey(const Key('body'))).top, 78, reason: 'the page wins the room');
+  }, variant: ios);
+
+  testWidgets('a short bar does not pull the page under the clock', (t) async {
+    await t.pumpWidget(_app(GlassScaffold(
+      appBar: AppBar(toolbarHeight: 44),
+      body: const SizedBox.expand(key: Key('body')),
+    )));
+    expect(t.getRect(find.byKey(const Key('body'))).top, greaterThanOrEqualTo(78));
   }, variant: ios);
 
   testWidgets('a screen with no bar keeps its safe area', (t) async {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -66,6 +68,9 @@ class GlassScaffold extends StatelessWidget {
   /// Top inset that centers a toolbar on the clock.
   static const double _barTop = 20;
 
+  /// Where the clock's drawing is over: the page, full width, starts here or lower.
+  static const double _clockBottom = 78;
+
   /// True on the iPhone Duo open and upright, where the clock takes only the
   /// top right corner. No other iPhone is this wide under a tall top inset,
   /// and an iPad's is at most 32.
@@ -83,10 +88,14 @@ class GlassScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final beside = appBar != null && primary && clockInCorner(context);
+    // A short bar goes a little lower, so the page does not start under the clock.
+    final top = beside
+        ? math.max(_barTop, _clockBottom - AppBar.preferredHeightFor(context, appBar!.preferredSize))
+        : 0.0;
     // The wrappers stay when nothing changes: folding the phone must not
     // rebuild the screen from scratch.
     return MediaQuery(
-      data: beside ? mq.copyWith(padding: mq.padding.copyWith(top: _barTop)) : mq,
+      data: beside ? mq.copyWith(padding: mq.padding.copyWith(top: top)) : mq,
       child: Scaffold(
         key: scaffoldKey,
         appBar: appBar == null ? null : _ClockBar(beside: beside, child: appBar!),
