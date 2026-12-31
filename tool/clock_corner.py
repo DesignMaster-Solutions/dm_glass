@@ -75,6 +75,12 @@ def add_import(path: Path, code: str) -> str:
     return code[:at] + IMPORT + "\n" + code[at:]
 
 
+def write(path: Path, code: str) -> None:
+    """Keeps the file's own line ending (some screens are CRLF)."""
+    ending = "\r\n" if b"\r\n" in path.read_bytes() else "\n"
+    path.write_text(code, encoding="utf-8", newline=ending)
+
+
 def main(argv: list[str]) -> int:
     check = "--check" in argv
     only = [Path(p).resolve() for p in argv[argv.index("--only") + 1:]] if "--only" in argv else None
@@ -97,9 +103,9 @@ def main(argv: list[str]) -> int:
             libraries.add((f.parent / part[1]).resolve())
         else:
             new = add_import(f, new)
-        f.write_text(new, encoding="utf-8")
+        write(f, new)
     for lib in libraries:
-        lib.write_text(add_import(lib, lib.read_text(encoding="utf-8")), encoding="utf-8")
+        write(lib, add_import(lib, lib.read_text(encoding="utf-8")))
     print(f"{total} {'to convert' if check else 'converted'}")
     return 1 if check and total else 0
 
