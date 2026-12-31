@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'glass_tab_bar.dart';
 
@@ -99,8 +101,18 @@ class GlassDuoFrameState extends State<GlassDuoFrame> {
     super.dispose();
   }
 
+  /// iOS: a screen with no AppBar says nothing about the clock, which then kept
+  /// the color of the previous screen (white on a light page). Any AppBar or
+  /// AnnotatedRegion inside still wins.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => defaultTargetPlatform != TargetPlatform.iOS
+      ? _frame(context)
+      : AnnotatedRegion<SystemUiOverlayStyle>(
+          value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          child: _frame(context),
+        );
+
+  Widget _frame(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final column = GlassDuoFrame.sideColumn(padding);
     final scoped = _DuoScope(state: this, column: column, child: widget.child);
