@@ -104,4 +104,16 @@ void main() {
       await t.pumpWidget(const SizedBox());
     }
   }, variant: ios);
+
+  testWidgets('dark page under another Theme class (material_ui): the clock is white', (t) async {
+    await t.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: MediaQueryData.fromView(t.view),
+        child: const GlassDuoFrame(background: Color(0xFF111111), child: SizedBox.expand()),
+      ),
+    ));
+    final region = t.widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first);
+    expect(region.value, SystemUiOverlayStyle.light);
+  }, variant: ios);
 }

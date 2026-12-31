@@ -108,7 +108,13 @@ class GlassDuoFrameState extends State<GlassDuoFrame> {
   Widget build(BuildContext context) => defaultTargetPlatform != TargetPlatform.iOS
       ? _frame(context)
       : AnnotatedRegion<SystemUiOverlayStyle>(
-          value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          // From the page's own background: an app on material_ui has another Theme class, always light here.
+          value: ThemeData.estimateBrightnessForColor(
+                    widget.background ?? Theme.of(context).scaffoldBackgroundColor,
+                  ) ==
+                  Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
           child: _frame(context),
         );
 

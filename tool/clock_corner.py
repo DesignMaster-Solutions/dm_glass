@@ -85,8 +85,17 @@ def main(argv: list[str]) -> int:
     check = "--check" in argv
     only = [Path(p).resolve() for p in argv[argv.index("--only") + 1:]] if "--only" in argv else None
     total, libraries = 0, set()
+    # An app on material_ui carries its own GlassScaffold (its Scaffold is another class).
+    lib = Path(argv[0]).resolve()
+    own = next((f for f in lib.rglob("glass_scaffold.dart") if "class GlassScaffold" in f.read_text(encoding="utf-8")), None)
+    if own:
+        name = re.search(r"^name:\s*(\S+)", (lib.parent / "pubspec.yaml").read_text(encoding="utf-8"), re.M)[1]
+        global IMPORT
+        IMPORT = f"import 'package:{name}/{own.relative_to(lib)}';"
     for f in sorted(Path(argv[0]).rglob("*.dart")):
         if only is not None and f.resolve() not in only:
+            continue
+        if own and f.resolve() == own:
             continue
         code = f.read_text(encoding="utf-8")
         new, n, notes = convert(code)
