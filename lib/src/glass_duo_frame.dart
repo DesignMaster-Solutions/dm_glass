@@ -15,6 +15,7 @@ class DuoRailSpec {
     required this.selectedColor,
     this.foreground,
     this.tint,
+    this.behind,
     this.barBuilder,
   });
 
@@ -25,6 +26,7 @@ class DuoRailSpec {
   final Color selectedColor;
   final Color? foreground;
   final Color? tint;
+  final Widget? behind;
   final Widget Function(BuildContext context, Widget bar)? barBuilder;
 }
 
@@ -109,8 +111,11 @@ class GlassDuoFrameState extends State<GlassDuoFrame> {
       ? _frame(context)
       : AnnotatedRegion<SystemUiOverlayStyle>(
           // From the page's own background: an app on material_ui has another Theme class, always light here.
+          // A clear one says nothing (and measures as black: white clock on a light page).
           value: ThemeData.estimateBrightnessForColor(
-                    widget.background ?? Theme.of(context).scaffoldBackgroundColor,
+                    widget.background != null && widget.background!.a > 0
+                        ? widget.background!
+                        : Theme.of(context).scaffoldBackgroundColor,
                   ) ==
                   Brightness.dark
               ? SystemUiOverlayStyle.light
@@ -146,6 +151,7 @@ class GlassDuoFrameState extends State<GlassDuoFrame> {
                         selectedColor: spec.selectedColor,
                         foreground: spec.foreground,
                         tint: spec.tint,
+                        behind: spec.behind,
                         axis: Axis.vertical,
                       );
                       return spec.barBuilder?.call(context, bar) ?? bar;

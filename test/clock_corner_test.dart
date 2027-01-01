@@ -116,4 +116,13 @@ void main() {
     final region = t.widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first);
     expect(region.value, SystemUiOverlayStyle.light);
   }, variant: ios);
+
+  testWidgets('a clear background says nothing: on a light theme the clock stays dark', (t) async {
+    await t.pumpWidget(MaterialApp(
+      theme: ThemeData.light(),
+      builder: (_, _) => const GlassDuoFrame(background: Colors.transparent, child: SizedBox.expand()),
+    ));
+    final region = t.widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first);
+    expect(region.value, SystemUiOverlayStyle.dark);
+  }, variant: ios);
 }
