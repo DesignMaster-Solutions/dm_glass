@@ -30,6 +30,7 @@ class GlassTabBar extends StatefulWidget {
     this.showLabels,
     this.foreground,
     this.tint,
+    this.behind,
     super.key,
   });
 
@@ -49,6 +50,9 @@ class GlassTabBar extends StatefulWidget {
 
   /// Fill of the glass. Default: see [GlassSurface].
   final Color? tint;
+
+  /// See [GlassSurface.behind].
+  final Widget? behind;
 
   /// Main-axis size of each tab in a vertical bar.
   static const double verticalItemExtent = 52;
@@ -133,6 +137,7 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
 
     return GlassSurface(
       tint: widget.tint,
+      behind: widget.behind,
       child: LayoutBuilder(
         builder: (context, box) {
           final main = _vertical ? GlassTabBar.verticalItemExtent * n : box.maxWidth;

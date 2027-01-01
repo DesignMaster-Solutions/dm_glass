@@ -97,6 +97,35 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('embrulho')), matching: find.byType(GlassTabBar)), findsOneWidget);
   });
 
+  testWidgets('behind: o app desenha o que há atrás da barra e nada é filtrado, na cápsula e no trilho', (t) async {
+    Widget app(EdgeInsets p, Widget? behind) => MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: p),
+            child: GlassDuoFrame(child: child!),
+          ),
+          home: GlassNavScaffold(
+            body: const SizedBox.expand(),
+            items: _items,
+            currentIndex: 0,
+            onSelected: (_) {},
+            selectedColor: Colors.green,
+            behind: behind,
+          ),
+        );
+    for (final p in const [EdgeInsets.only(bottom: 34), EdgeInsets.only(right: 85, bottom: 34)]) {
+      await t.pumpWidget(app(p, null));
+      await t.pump();
+      expect(find.byType(BackdropFilter), findsOneWidget, reason: 'sem a opção, igual a antes');
+      final size = t.getSize(find.byType(GlassTabBar));
+      await t.pumpWidget(app(p, const ColoredBox(key: Key('atrás'), color: Colors.red)));
+      await t.pump();
+      expect(find.byType(BackdropFilter), findsNothing);
+      expect(t.getSize(find.byKey(const Key('atrás'))), size);
+      expect(t.getSize(find.byType(GlassTabBar)), size);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('Duo: a coluna mostra o fundo do app, nunca preto', (t) async {
     const fundo = Color(0xFFFBF9F6);
     Widget app({Color? background}) => MaterialApp(

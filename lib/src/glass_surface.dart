@@ -14,6 +14,7 @@ class GlassSurface extends StatelessWidget {
     this.tint,
     this.blur = 18,
     this.shadow = true,
+    this.behind,
     super.key,
   });
 
@@ -25,8 +26,13 @@ class GlassSurface extends StatelessWidget {
   final double blur;
   final bool shadow;
 
-  /// Saturation boost of the backdrop, like the system material.
-  static const List<double> _saturate = <double>[
+  /// What is behind the pane, drawn by the app in place of the blur: for a bar its content never runs under.
+  /// The filter copies and blurs the whole screen again on every frame (two bars took 10 of the 36 ms of a
+  /// frame on a Redmi Pad 2, 01/01/2027).
+  final Widget? behind;
+
+  /// Saturation boost of the backdrop, like the system material ([behind] applies it on its own).
+  static const List<double> saturate = <double>[
     1.5, -0.4, -0.1, 0, 0, //
     -0.15, 1.35, -0.2, 0, 0, //
     -0.15, -0.4, 1.55, 0, 0, //
@@ -39,6 +45,26 @@ class GlassSurface extends StatelessWidget {
     final fill = tint ??
         Theme.of(context).colorScheme.surface.withValues(alpha: dark ? 0.50 : 0.62);
     final rim = Colors.white.withValues(alpha: dark ? 0.22 : 0.70);
+    final pane = ColoredBox(
+      color: fill,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          border: Border.all(color: rim, width: 0.8),
+          // Gradient hides the color in a BoxDecoration: fill sits in
+          // the ColoredBox above, the sheen goes here.
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: dark ? 0.10 : 0.28),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ),
+        ),
+        child: child,
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
@@ -54,32 +80,18 @@ class GlassSurface extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.compose(
-            outer: const ui.ColorFilter.matrix(_saturate),
-            inner: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          ),
-          child: ColoredBox(
-            color: fill,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: borderRadius,
-                border: Border.all(color: rim, width: 0.8),
-                // Gradient hides the color in a BoxDecoration: fill sits in
-                // the ColoredBox above, the sheen goes here.
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white.withValues(alpha: dark ? 0.10 : 0.28),
-                    Colors.white.withValues(alpha: 0),
-                  ],
+        child: behind == null
+            ? BackdropFilter(
+                filter: ui.ImageFilter.compose(
+                  outer: const ui.ColorFilter.matrix(saturate),
+                  inner: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
                 ),
+                child: pane,
+              )
+            : Stack(
+                fit: StackFit.passthrough,
+                children: [Positioned.fill(child: behind!), pane],
               ),
-              child: child,
-            ),
-          ),
-        ),
       ),
     );
   }

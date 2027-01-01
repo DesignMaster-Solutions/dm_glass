@@ -21,6 +21,7 @@ class GlassNavScaffold extends StatefulWidget {
     required this.selectedColor,
     this.foreground,
     this.tint,
+    this.behind,
     this.backgroundColor,
     this.floatingActionButton,
     this.maxBarWidth = 560,
@@ -36,6 +37,9 @@ class GlassNavScaffold extends StatefulWidget {
   final Color selectedColor;
   final Color? foreground;
   final Color? tint;
+
+  /// See [GlassTabBar.behind]. Only for an app whose body stops above the bar.
+  final Widget? behind;
   final Color? backgroundColor;
   final Widget? floatingActionButton;
   final double maxBarWidth;
@@ -74,6 +78,7 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
       selectedColor: widget.selectedColor,
       foreground: widget.foreground,
       tint: widget.tint,
+      behind: widget.behind,
       axis: axis,
     );
     return widget.barBuilder?.call(context, bar) ?? bar;
@@ -96,6 +101,7 @@ class _GlassNavScaffoldState extends State<GlassNavScaffold> {
         selectedColor: widget.selectedColor,
         foreground: widget.foreground,
         tint: widget.tint,
+        behind: widget.behind,
         barBuilder: widget.barBuilder,
       );
       // The frame rebuilds above us: tell it after this frame, not mid-build.
