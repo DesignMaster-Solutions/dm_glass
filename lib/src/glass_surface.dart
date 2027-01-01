@@ -65,19 +65,20 @@ class GlassSurface extends StatelessWidget {
         child: child,
       ),
     );
+    final shade = BoxDecoration(
+      borderRadius: borderRadius,
+      boxShadow: shadow
+          ? [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? 0.40 : 0.14),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
+              ),
+            ]
+          : null,
+    );
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: shadow
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.40 : 0.14),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
-                ),
-              ]
-            : null,
-      ),
+      decoration: shade,
       child: ClipRRect(
         borderRadius: borderRadius,
         child: behind == null
@@ -90,7 +91,12 @@ class GlassSurface extends StatelessWidget {
               )
             : Stack(
                 fit: StackFit.passthrough,
-                children: [Positioned.fill(child: behind!), pane],
+                children: [
+                  Positioned.fill(child: behind!),
+                  // the filter sees the pane's own shadow too, and the glass is darker for it
+                  Positioned.fill(child: DecoratedBox(decoration: shade)),
+                  pane,
+                ],
               ),
       ),
     );
